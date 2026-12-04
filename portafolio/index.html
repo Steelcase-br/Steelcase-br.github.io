@@ -57,6 +57,7 @@ a{color:inherit}
 .pin i{width:14px;height:14px;border-radius:50%;background:rgba(247,243,237,.9);border:1px solid var(--ink);position:relative;flex:none}
 .pin i::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--clay)}
 .pin i::before{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px solid rgba(168,116,90,.5);animation:pulse 2.4s infinite}
+.pin.flip{flex-direction:row-reverse;transform:translate(calc(-100% + 7px),-7px)}
 .pin span{font:400 9.5px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;background:rgba(247,243,237,.92);padding:5px 7px;border:1px solid var(--line);white-space:nowrap}
 .pin:hover span,.pin.hot span{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 @keyframes pulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.6);opacity:0}}
@@ -847,6 +848,17 @@ const phScr = new THREE.Mesh(new THREE.PlaneGeometry(.069, .148), new THREE.Mesh
 })();
 phone.position.set(3.25, .785, 3.75); phone.rotation.y = .4;
 reg('social', phone, 'Social Media', new THREE.Vector3(3.25, 1.2, 3.75), { p:new THREE.Vector3(3.6, 1.5, 4.9), t:new THREE.Vector3(3.25, .8, 3.75) }, () => openPanel('social'));
+function layoutPins(){
+  const list = Object.values(ITEMS).filter(it => it._v).sort((a, b) => a._y - b._y), placed = [];
+  const hit = (r) => placed.some(q => r.l < q.r + 4 && r.r > q.l - 4 && r.t < q.b + 3 && r.b > q.t - 3);
+  for (const it of list){ const w = it.pin.offsetWidth || 120, h = it.pin.offsetHeight || 24; let x = it._x, y = it._y, flip = false;
+    const box = (f, yy) => f ? { l:x - w + 7, r:x + 7, t:yy - 7, b:yy - 7 + h } : { l:x - 7, r:x - 7 + w, t:yy - 7, b:yy - 7 + h };
+    let r = box(false, y);
+    if (hit(r) || r.r > innerWidth - 4){ const r2 = box(true, y); if (!hit(r2) && r2.l > 4){ flip = true; r = r2; } }
+    let n = 0; while (hit(r) && n++ < 12){ y += 6; r = box(flip, y); }
+    placed.push(r); it.pin.classList.toggle('flip', flip); it.pin.style.left = x + 'px'; it.pin.style.top = y + 'px'; }
+  for (const it of Object.values(ITEMS)) if (!it._v){ it.pin.style.left = it._x + 'px'; it.pin.style.top = it._y + 'px'; }
+}
 function placeOnTable(obj, key, roots, x0, x1, z0, z1, pref, ry){
   const rc = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0); let best = null;
   for (let x = x0; x <= x1; x += .12) for (let z = z0; z <= z1; z += .12){
@@ -1153,8 +1165,8 @@ function tick(now){
   controls.update();
   for (const it of Object.values(ITEMS)){ tmp.copy(it.anchor).project(camera);
     const vis = pinsOn && tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05 && !fly;
-    it.pin.classList.toggle('on', vis);
-    it.pin.style.left = ((tmp.x + 1)/2*innerWidth) + 'px'; it.pin.style.top = ((1 - tmp.y)/2*innerHeight) + 'px'; }
+    it.pin.classList.toggle('on', vis); it._x = (tmp.x + 1)/2*innerWidth; it._y = (1 - tmp.y)/2*innerHeight; it._v = vis; }
+  layoutPins();
   if (tvOn && tvR){ tvCtl.update(); tvR.render(tvScene, tvCam); }
   if (svOn && svR){ svCtl.update(); svR.render(svScene, svCam); }
   renderer.render(scene, camera);
