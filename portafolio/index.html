@@ -1010,11 +1010,7 @@ function lapBack(){ lapDet.classList.remove('on'); lapList.style.display = ''; }
 const spreads = document.getElementById('spreads');
 const cov = el('div', 'spread cover'); cov.innerHTML = `<div><div><div class="kick">Edición impresa</div><h3>EFM</h3><p style="color:var(--mute);margin:10px 0 0">Revistas, fanzine y reglamentos que diseñé</p></div></div>`; spreads.append(cov);
 let folio = 2;
-MAGS.forEach((p) => { const s = el('div', 'spread');
-  const l = el('div', 'l'); l.append(imgOr(p.cover, 900, 1100, { title:p.t, kick:p.k, bg:p.c, big:.12 }));
-  const r = el('div', 'r'); r.append(el('div', 'kick', p.k), el('h3', null, p.t), el('p', null, p.d), el('p', null, 'Desliza para hojear →'));
-  r.lastChild.style.color = 'var(--mute)';
-  r.append(el('div', 'folio', String(folio++).padStart(2, '0'))); s.append(l, r); spreads.append(s);
+MAGS.forEach((p) => {
   p.pages.forEach((src) => { const f = el('div', 'spread full'); const d = el('div'); const im = new Image(); im.src = src; im.alt = p.t; im.loading = 'lazy'; d.append(im); f.append(d); spreads.append(f); folio++; });
 });
 const mfolio = document.getElementById('mfolio');
@@ -1140,8 +1136,18 @@ function tick(now){
   renderer.render(scene, camera);
 }
 requestAnimationFrame(tick);
-addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-if (innerWidth < 700){ HOME.p.set(3, 14, 29); camera.position.copy(HOME.p); }
+const HOME_DIR = HOME.p.clone().sub(HOME.t).normalize(), HOME_D = HOME.p.distanceTo(HOME.t);
+function fitHome(move){
+  const asp = innerWidth/innerHeight; camera.fov = asp < 1 ? 50 : 36; camera.aspect = asp; camera.updateProjectionMatrix();
+  const hf = 2*Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)*asp);
+  const need = asp < 1 ? 9.2/Math.tan(hf/2) : HOME_D;          // que quepa todo el ancho del lobby
+  const d = Math.max(HOME_D, need); HOME.p.copy(HOME.t).addScaledVector(HOME_DIR, d);
+  controls.maxDistance = Math.max(32, d + 4);
+  scene.fog.near = d + 8; scene.fog.far = d + 45;
+  if (move){ camera.position.copy(HOME.p); controls.target.copy(HOME.t); }
+}
+fitHome(true);
+addEventListener('resize', () => { fitHome(!current && !fly); renderer.setSize(innerWidth, innerHeight); });
 </script>
 </body>
 </html>
