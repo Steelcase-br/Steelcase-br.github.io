@@ -880,7 +880,7 @@ function placeTermos(roots){
   it.view.t.copy(termoA.position).add(new THREE.Vector3(0, .15, 0)); it.view.p.copy(termoA.position).add(new THREE.Vector3(.9, .75, 1.3));
 }
 
-// 7 · Perrito (xoloitzcuintle) que duerme, se levanta a tomar agua y vuelve a su cama
+// 7 · Perrito blanco que duerme, se levanta a tomar agua y vuelve a su cama
 const dog = new THREE.Group(); scene.add(dog);
 const BED = new THREE.Vector3(.4, 0, -2.3), BOWL = new THREE.Vector3(1.75, 0, -.9);
 { const bed = new THREE.Mesh(new THREE.TorusGeometry(.33, .1, 16, 48), new THREE.MeshStandardMaterial({ color:'#d6c4a6', roughness:1, bumpMap:canvasBump, bumpScale:.5 })); bed.rotation.x = Math.PI/2; bed.position.set(BED.x, .08, BED.z); bed.castShadow = bed.receiveShadow = true; scene.add(bed);
@@ -888,8 +888,8 @@ const BED = new THREE.Vector3(.4, 0, -2.3), BOWL = new THREE.Vector3(1.75, 0, -.
   const bowl = new THREE.Mesh(new THREE.CylinderGeometry(.11, .08, .07, 32, 1, true), new THREE.MeshStandardMaterial({ color:'#a8745a', roughness:.5, side:THREE.DoubleSide })); bowl.position.set(BOWL.x, .035, BOWL.z); bowl.castShadow = true; scene.add(bowl);
   const water = new THREE.Mesh(new THREE.CircleGeometry(.1, 32), new THREE.MeshStandardMaterial({ color:'#9fb3b8', roughness:.05, metalness:.2 })); water.rotation.x = -Math.PI/2; water.position.set(BOWL.x, .05, BOWL.z); scene.add(water);
   const base = new THREE.Mesh(new THREE.CircleGeometry(.08, 32), new THREE.MeshStandardMaterial({ color:'#8a5d47' })); base.rotation.x = -Math.PI/2; base.position.set(BOWL.x, .003, BOWL.z); scene.add(base); }
-const fur = new THREE.MeshStandardMaterial({ color:'#3d3a38', roughness:.6, metalness:.05 });
-const furD = new THREE.MeshStandardMaterial({ color:'#2c2a29', roughness:.6 });
+const fur = new THREE.MeshStandardMaterial({ color:'#f4f1ec', roughness:.75 });
+const furD = new THREE.MeshStandardMaterial({ color:'#e8dfd3', roughness:.75 });
 const DG = {};
 DG.body = new THREE.Mesh(new THREE.CapsuleGeometry(.095, .3, 8, 20), fur); DG.body.rotation.z = Math.PI/2; dog.add(DG.body);
 DG.chest = new THREE.Mesh(new THREE.SphereGeometry(.11, 20, 16), fur); dog.add(DG.chest);
