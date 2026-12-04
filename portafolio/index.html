@@ -428,8 +428,6 @@ const SITES = [
 const MAGS = [
   { t:'Work Better: Un Nuevo Marco Mental', k:'Revista · Edición en español', cover:AS+'cover-wb.jpg', pages:['wb-01','wb-03','wb-09','wb-11','wb-20'].map(x => AS+'mag-'+x+'.jpg'), d:'Revista Work Better de Steelcase, edición en español (verano 2026).', c:'#3b3632' },
   { t:'Community at Work', k:'Revista · Edición en español', cover:AS+'cover-caw.jpg', pages:['caw-01','caw-03','caw-08','caw-11'].map(x => AS+'mag-'+x+'.jpg'), d:'Revista Work Better “Oficinas que conectan personas”, edición en español.', c:'#a8745a' },
-  { t:'Fanzine Townhall', k:'Fanzine · Townhall 2026', cover:AS+'cover-fanzine.jpg', pages:['fz-1','fz-2'].map(x => AS+'mag-'+x+'.jpg'), d:'Fanzine para el Townhall: de pilares de liderazgo a atributos, con la gráfica de “Outcome Owners – Future Makers”.', c:'#1d3158' },
-  { t:'Foosball World Cup: Reglas', k:'Reglamento · Futbolito', cover:AS+'cover-rules.jpg', pages:['rules-01','rules-03','rules-04','rules-08'].map(x => AS+'mag-'+x+'.jpg'), d:'Reglamento del torneo con las tarjetas de poder ilustradas.', c:'#1b2140' },
 ];
 const PC = [['Missiva Seating','Sofa'],['Tenor Chair with Cushion','Seating Solutions'],['The Apprise Collection','Healthcare Seating'],['Alsta','Workstations'],['Ferra Chair','Seating Solutions'],['Arm Cap Innovation','Sustainable products']];
 const POSTCARDS = PC.map(([t, k], i) => ({ t, k, front:AS+'postal-'+(i+1)+'-frente.jpg', back:AS+'postal-'+(i+1)+'-atras.jpg', ar:1819/1311, row:i < 3 ? 1 : 0, c:'#efe9e0' }));
