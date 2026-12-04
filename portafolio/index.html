@@ -634,7 +634,7 @@ const failModel = () => { pct.textContent = 'No se pudieron cargar los muebles; 
   } catch (e) { failModel(); }
 })();
 function ready(){ loaded = true; bar.style.width = '100%'; if (!/No se/.test(pct.textContent)) pct.textContent = 'Listo'; enter.classList.add('ready'); enter.focus(); }
-enter.onclick = () => { document.getElementById('intro').classList.add('gone'); pinsOn = true; };
+enter.onclick = () => { document.getElementById('intro').classList.add('gone'); pinsOn = true; dogStart = performance.now()/1000; };
 
 /* ---------- objetos interactivos ---------- */
 const ITEMS = {};
@@ -929,11 +929,13 @@ function pose(stand, walk, drink, sleep, t){
   DG.tail.position.y = hipY + .04; DG.tail.rotation.z = lerp(-1.6, -.3, stand) + (stand > .5 ? Math.sin(t*(drink > .5 ? 4 : 12))*.25 : 0); DG.tail.rotation.x = (1 - stand)*1.2;
 }
 // guion: dormir 22 s → levantarse → caminar → beber → regresar → acostarse
-const DOG = [['sleep', 22], ['up', 1.4], ['walkTo', 3.2], ['drink', 2.2], ['turn', .8], ['walkBack', 3.2], ['down', 1.6]];
+const DOG = [['walkTo', 3.2], ['drink', 2.2], ['turn', .8], ['walkBack', 3.2], ['down', 1.6], ['sleep', 22], ['up', 1.4]];
+let dogStart = null;   // el recorrido empieza al entrar al lobby
 const DOGT = DOG.reduce((a, s) => a + s[1], 0);
 const toBowl = BOWL.clone().sub(BED), yawTo = Math.atan2(-toBowl.z, toBowl.x), stopAt = BED.clone().addScaledVector(toBowl, (toBowl.length() - .32)/toBowl.length());
 function dogTick(t){
-  let k = t % DOGT, st = DOG[0][0], u = 0; for (const [n, d] of DOG){ if (k < d){ st = n; u = k/d; break; } k -= d; }
+  let k = dogStart === null ? 0 : (t - dogStart) % DOGT, st = dogStart === null ? 'up' : DOG[0][0], u = dogStart === null ? 1 : 0;
+  if (dogStart !== null) for (const [n, d] of DOG){ if (k < d){ st = n; u = k/d; break; } k -= d; }
   let stand = 0, walk = 0, drink = 0, sleep = 0, pos = BED, yaw = yawTo + Math.PI*.15;
   if (st === 'sleep'){ sleep = 1; }
   else if (st === 'up'){ stand = sm(u); yaw = lerp(yawTo + Math.PI*.15, yawTo, sm(u)); }
