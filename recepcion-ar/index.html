@@ -20,6 +20,10 @@ model-viewer{flex:1;width:100%;min-height:360px;--poster-color:transparent;backg
 .arbtn svg{width:20px;height:20px}
 #tip{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:#1c1c1ecc;color:#fff;font-size:14px;padding:10px 16px;border-radius:999px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 #tip.on{opacity:1}
+.hot{display:flex;align-items:center;gap:8px;text-decoration:none;transform:translate(-11px,-50%);pointer-events:auto}
+.hot .dot{width:22px;height:22px;border-radius:50%;background:var(--red);border:3px solid #fff;box-shadow:0 0 0 0 #ec1c2d88;animation:pulse 1.8s infinite;flex:none}
+.hot .lbl{background:#1c1c1e;color:#fff;font:700 13px "Helvetica Neue",Helvetica,Arial,sans-serif;padding:8px 12px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 14px #0003}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #ec1c2d88}70%{box-shadow:0 0 0 14px #ec1c2d00}100%{box-shadow:0 0 0 0 #ec1c2d00}}
 .info{padding:16px max(20px,env(safe-area-inset-left,0px)) calc(env(safe-area-inset-bottom,0px) + 22px);display:grid;gap:10px;max-width:640px}
 .info p{margin:0;color:#4a4741;font-size:15px;line-height:1.45}
 .steps{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
@@ -37,7 +41,7 @@ model-viewer{flex:1;width:100%;min-height:360px;--poster-color:transparent;backg
   <div class="brand">Steelcase</div>
 </header>
 
-<model-viewer id="mv" src="recepcion.glb" alt="Recepción: dos sillones, mesa lateral, planta y tapete redondo"
+<model-viewer id="mv" src="recepcion.glb" ios-src="recepcion.usdz#callToAction=Descubre%20tu%20propuesta&amp;checkoutTitle=Santamarina%20%2B%20Steta&amp;checkoutSubtitle=Tu%20propuesta%20Steelcase" alt="Recepción: dos sillones, mesa lateral, planta y tapete redondo"
   ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor" ar-scale="auto"
   camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="1500" rotation-per-second="12deg"
   camera-orbit="0deg 68deg 6.2m" min-camera-orbit="auto 20deg auto" max-camera-orbit="auto 88deg 9m"
@@ -46,11 +50,12 @@ model-viewer{flex:1;width:100%;min-height:360px;--poster-color:transparent;backg
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>
     Ver en tu espacio
   </button>
+  <a slot="hotspot-ipad" class="hot" data-position="0.075m 0.593m -0.134m" href="https://view.ceros.com/steelcase-mexico/santamarina/p/1" target="_blank" rel="noopener"><span class="dot"></span><span class="lbl">Descubre tu propuesta →</span></a>
   <div id="tip">Mueve el celular despacio sobre el piso o una mesa</div>
 </model-viewer>
 
 <section class="info">
-  <p>Coloca la recepción a tamaño real donde quieras: apunta la cámara a una superficie plana, toca para colocarla y camina alrededor. Con dos dedos puedes girarla o cambiar su tamaño.</p>
+  <p>En la mesita hay un iPad: tócalo para descubrir tu propuesta. Coloca la recepción a tamaño real donde quieras: apunta la cámara a una superficie plana, toca para colocarla y camina alrededor. Con dos dedos puedes girarla o cambiar su tamaño.</p>
   <div class="steps"><span><b>1</b> Toca “Ver en tu espacio”</span><span><b>2</b> Apunta al piso o a una mesa</span><span><b>3</b> Muévete alrededor</span></div>
   <div id="desk"><img src="qr.png" alt="Código QR para abrir en el celular"><p>Para verla en realidad aumentada, abre este enlace en tu celular escaneando el código.</p></div>
 </section>
@@ -58,6 +63,7 @@ model-viewer{flex:1;width:100%;min-height:360px;--poster-color:transparent;backg
 <script>
 const mv=document.getElementById('mv'), tip=document.getElementById('tip');
 mv.addEventListener('load',()=>{ if(!mv.canActivateAR) document.body.classList.add('noar'); });
+mv.addEventListener('quick-look-button-tapped',()=>{ location.href='https://view.ceros.com/steelcase-mexico/santamarina/p/1'; });
 mv.addEventListener('ar-status',e=>{ tip.classList.toggle('on', e.detail.status==='session-started'); if(e.detail.status==='object-placed') tip.classList.remove('on'); });
 </script>
 </body>
