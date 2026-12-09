@@ -115,7 +115,7 @@ function makeLobby(){
   const pa=rg.attributes.position, ua=rg.attributes.uv;
   for(let i=0;i<pa.count;i++) ua.setXY(i,(pa.getX(i)-RC.x)/(2*RR)+.5,(pa.getZ(i)-RC.y)/(2*RR)+.5);
   const rugMat = new THREE.MeshStandardMaterial({map:tex('assets/rug.jpg'), roughness:1});
-  const rugSide = new THREE.MeshStandardMaterial({map:rugMat.map, color:0x9a8f86, roughness:1});
+  const rugSide = new THREE.MeshStandardMaterial({color:0x1d1c1b, roughness:.7});
   const rug = new THREE.Mesh(rg,[rugMat,rugSide]); rug.receiveShadow = true;
   parts.rug.add(rug);
   // base real: oclusor (solo profundidad)
