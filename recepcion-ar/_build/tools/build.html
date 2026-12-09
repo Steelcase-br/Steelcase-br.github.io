@@ -1,0 +1,108 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Generar GLB de la recepción</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body style="font-family:Helvetica,Arial;padding:20px"><div id="s">generando…</div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+import {USDZExporter} from 'three/addons/exporters/USDZExporter.js';
+const s=document.getElementById('s');
+const loadImg=u=>new Promise((r,j)=>{const i=new Image(); i.onload=()=>r(i); i.onerror=j; i.src=u;});
+async function tex(u,mime='image/jpeg'){ const t=new THREE.Texture(await loadImg(u)); t.needsUpdate=true; t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.userData.mimeType=mime; return t; }
+try{
+  const RUG_T=.015, RC={x:.5,z:.62}, RR=1.45;
+  const root=new THREE.Group(); root.name='Recepcion';
+  const inner=new THREE.Group(); inner.rotation.y=58.8*Math.PI/180; root.add(inner);
+  const g=new THREE.Group(); g.position.set(-RC.x,0,-RC.z); inner.add(g);
+  const M={
+    fabric:new THREE.MeshStandardMaterial({name:'Tela',map:await tex('../src/fabric.jpg'),roughness:.95}),
+    oak:new THREE.MeshStandardMaterial({name:'Roble',map:await tex('../src/oak.jpg'),roughness:.6}),
+    oakLight:new THREE.MeshStandardMaterial({name:'RobleClaro',map:await tex('../src/oak_light.jpg'),roughness:.6}),
+    black:new THREE.MeshStandardMaterial({name:'Metal negro',color:0x1d1b19,roughness:.45,metalness:.3}),
+  };
+  // muebles
+  const meta=await (await fetch('../src/lobby.json')).json(); const buf=await (await fetch('../src/lobby.bin')).arrayBuffer();
+  const groups={};
+  for(const e of meta){
+    const gg=new THREE.BufferGeometry();
+    gg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(buf,e.pos,e.n*3).slice(),3));
+    const n8=new Int8Array(buf,e.nor,e.n*3), nf=new Float32Array(e.n*3); for(let i=0;i<nf.length;i++) nf[i]=n8[i]/127;
+    gg.setAttribute('normal',new THREE.BufferAttribute(nf,3));
+    gg.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(buf,e.uv,e.n*2).slice(),2));
+    gg.setIndex(new THREE.BufferAttribute(e.idx32?new Uint32Array(buf,e.ind,e.i).slice():new Uint16Array(buf,e.ind,e.i).slice(),1));
+    gg.normalizeNormals();
+    if(!groups[e.part]){ groups[e.part]=new THREE.Group(); groups[e.part].name=e.part; groups[e.part].position.y=RUG_T; g.add(groups[e.part]); }
+    groups[e.part].add(new THREE.Mesh(gg,M[e.mat]));
+  }
+  // tapete
+  const rugGeo=new THREE.CylinderGeometry(RR,RR,RUG_T,128,1);
+  const pa=rugGeo.attributes.position, ua=rugGeo.attributes.uv;
+  for(let i=0;i<pa.count;i++) ua.setXY(i,pa.getX(i)/(2*RR)+.5,pa.getZ(i)/(2*RR)+.5);
+  const rug=new THREE.Mesh(rugGeo,new THREE.MeshStandardMaterial({name:'Tapete',map:await tex('../src/rug.jpg'),roughness:1}));
+  rug.name='Tapete'; rug.position.set(RC.x,RUG_T/2,RC.z); g.add(rug);
+  // maceta
+  const PP={x:1.0,z:.32}, FY=RUG_T;
+  const pc=document.createElement('canvas'); pc.width=pc.height=512; const c=pc.getContext('2d');
+  c.fillStyle='#d6d1c8'; c.fillRect(0,0,512,512);
+  for(let i=0;i<14000;i++){const v=180+Math.random()*60|0; c.fillStyle=`rgba(${v},${v-3},${v-8},.35)`; c.fillRect(Math.random()*512,Math.random()*512,2+Math.random()*3,1+Math.random()*2);}
+  for(let i=0;i<60;i++){ c.fillStyle='rgba(120,112,100,.35)'; c.fillRect(i*512/60,512*.78,2.5,512*.22); c.fillStyle='rgba(255,255,255,.35)'; c.fillRect(i*512/60+3,512*.78,2,512*.22); }
+  const pt=new THREE.CanvasTexture(pc); pt.colorSpace=THREE.SRGBColorSpace; pt.userData.mimeType='image/jpeg';
+  const pot=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.62,48), new THREE.MeshStandardMaterial({name:'Concreto',map:pt,roughness:.9}));
+  pot.name='Maceta'; pot.position.set(PP.x,FY+.31,PP.z); g.add(pot);
+  const soil=new THREE.Mesh(new THREE.CircleGeometry(.155,32).rotateX(-Math.PI/2), new THREE.MeshStandardMaterial({name:'Tierra',color:0x4a3a2c,roughness:1}));
+  soil.position.set(PP.x,FY+.6,PP.z); g.add(soil);
+  // planta
+  const foliage=new THREE.Group(); foliage.name='Planta'; foliage.position.set(PP.x,FY+.6,PP.z); g.add(foliage);
+  const leafMat=new THREE.MeshStandardMaterial({name:'Hoja',color:0x4f7a2a,roughness:.45,side:THREE.DoubleSide});
+  const stemMat=new THREE.MeshStandardMaterial({name:'Tallo',color:0x5f7a34,roughness:.6});
+  let seed=11; const rnd=()=>{seed=(seed*16807)%2147483647; return seed/2147483647;}; const R=(a,b)=>a+rnd()*(b-a);
+  function leafGeo(len,wid,droop){ const gg=new THREE.PlaneGeometry(1,1,4,12); const p=gg.attributes.position;
+    for(let i=0;i<p.count;i++){ const t=p.getY(i)+.5, sx=p.getX(i)*2; const w=wid*Math.pow(Math.sin(Math.PI*Math.min(1,t*1.02)),.75);
+      p.setXYZ(i,sx*w/2, Math.sin(t*1.2)*len*.25-droop*t*t*len+Math.abs(sx)*w*.25, len*t); }
+    gg.computeVertexNormals(); return gg; }
+  for(let i=0;i<15;i++){
+    const piv=new THREE.Group(); piv.rotation.y=i*2.39996+R(-.2,.2);
+    const sl=R(.35,.85), tilt=R(.12,.55);
+    const arm=new THREE.Group(); arm.rotation.x=tilt; piv.add(arm);
+    const stem=new THREE.Mesh(new THREE.CylinderGeometry(.007,.011,sl,6),stemMat); stem.position.y=sl/2; arm.add(stem);
+    const lf=new THREE.Mesh(leafGeo(R(.38,.55),R(.11,.16),R(.25,.6)),leafMat); lf.position.y=sl; lf.rotation.x=-Math.PI/2+R(.5,.9); arm.add(lf);
+    foliage.add(piv);
+  }
+
+  // iPad sobre la mesita: "Descubre tu propuesta"
+  const TC={x:.667,z:.606}, TOP=.400+RUG_T, d=new THREE.Vector2(-.856,.517);
+  const sc=document.createElement('canvas'); sc.width=1024; sc.height=738; const x=sc.getContext('2d');
+  const gr=x.createLinearGradient(0,0,0,738); gr.addColorStop(0,'#26262a'); gr.addColorStop(1,'#141416'); x.fillStyle=gr; x.fillRect(0,0,1024,738);
+  x.fillStyle='#ec1c2d'; x.fillRect(0,0,1024,10);
+  x.fillStyle='#a9a39a'; x.font='600 30px Helvetica, Arial, sans-serif'; x.textAlign='center'; x.fillText('SANTAMARINA + STETA',512,170);
+  x.fillStyle='#f1ece2'; x.font='92px Georgia, serif'; x.fillText('Descubre',512,320); x.fillText('tu propuesta',512,420);
+  x.fillStyle='#ec1c2d'; const bw=380,bh=88; x.beginPath(); x.roundRect(512-bw/2,490,bw,bh,44); x.fill();
+  x.fillStyle='#fff'; x.font='700 36px Helvetica, Arial, sans-serif'; x.fillText('Toca para verla  →',512,547);
+  x.fillStyle='#f1ece2'; x.font='700 32px Helvetica, Arial, sans-serif'; x.fillText('Steelcase',512,690);
+  const st=new THREE.CanvasTexture(sc); st.colorSpace=THREE.SRGBColorSpace; st.userData.mimeType='image/jpeg';
+  const ipad=new THREE.Group(); ipad.name='iPad';
+  const W=.247,H=.178,T=.0065;
+  const body=new THREE.Mesh(new THREE.BoxGeometry(W,H,T), new THREE.MeshStandardMaterial({name:'Aluminio',color:0x8d8f93,roughness:.35,metalness:.8}));
+  const bez=new THREE.Mesh(new THREE.PlaneGeometry(W-.004,H-.004), new THREE.MeshStandardMaterial({name:'Bisel',color:0x050505,roughness:.2}));
+  bez.position.z=T/2+.0004;
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(W-.018,(W-.018)*738/1024), new THREE.MeshStandardMaterial({name:'Pantalla',map:st,emissiveMap:st,emissive:0xffffff,emissiveIntensity:.85,roughness:.15}));
+  scr.position.z=T/2+.0008;
+  const tilt=new THREE.Group(); tilt.rotation.x=-24*Math.PI/180; tilt.add(body,bez,scr);
+  body.position.y=bez.position.y=scr.position.y=H/2;
+  tilt.position.set(0,.006,-.012);
+  const stand=new THREE.Mesh(new THREE.BoxGeometry(.12,.012,.09), new THREE.MeshStandardMaterial({name:'Base iPad',color:0x1d1b19,roughness:.5}));
+  stand.position.set(0,.006,-.03);
+  const back=new THREE.Mesh(new THREE.BoxGeometry(.1,.11,.008), stand.material); back.position.set(0,.055,-.06); back.rotation.x=-24*Math.PI/180;
+  ipad.add(tilt,stand,back);
+  ipad.position.set(TC.x+d.x*.1, TOP, TC.z+d.y*.1); ipad.rotation.y=Math.atan2(d.x,d.y);
+  g.add(ipad);
+  root.updateMatrixWorld(true);
+  const hp=new THREE.Vector3(0,H*.55,0); scr.localToWorld(hp); window.__hot=hp.toArray().map(v=>+v.toFixed(3));
+  const box=new THREE.Box3().setFromObject(root); window.__box=[box.min.toArray(),box.max.toArray()].map(a=>a.map(v=>+v.toFixed(3)));
+  const out=await new GLTFExporter().parseAsync(root,{binary:true,maxTextureSize:1024});
+  const u8=new Uint8Array(out); let bin=''; for(let i=0;i<u8.length;i+=0x8000) bin+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
+  window.__b64=btoa(bin); window.__len=u8.length;
+  const uz=await new USDZExporter().parse(root,{quickLookCompatible:true, maxTextureSize:1024});
+  let b2=''; for(let i=0;i<uz.length;i+=0x8000) b2+=String.fromCharCode.apply(null,uz.subarray(i,i+0x8000));
+  window.__usdz=btoa(b2); window.__ulen=uz.length; window.__done=true; s.textContent='listo '+u8.length+' bytes';
+}catch(e){ window.__err=String(e&&e.stack||e); s.textContent='error '+e; }
+</script></body></html>
