@@ -20,9 +20,9 @@ model-viewer{flex:1;width:100%;min-height:360px;--poster-color:transparent;backg
 .arbtn svg{width:20px;height:20px}
 #tip{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:#1c1c1ecc;color:#fff;font-size:14px;padding:10px 16px;border-radius:999px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 #tip.on{opacity:1}
-.hot{display:flex;align-items:center;gap:8px;text-decoration:none;transform:translate(-11px,-50%);pointer-events:auto}
-.hot .dot{width:22px;height:22px;border-radius:50%;background:var(--red);border:3px solid #fff;box-shadow:0 0 0 0 #ec1c2d88;animation:pulse 1.8s infinite;flex:none}
-.hot .lbl{background:#1c1c1e;color:#fff;font:700 13px "Helvetica Neue",Helvetica,Arial,sans-serif;padding:8px 12px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 14px #0003}
+.hot{display:flex;align-items:center;gap:8px;text-decoration:none;transform:translate(-50%,-140%);pointer-events:auto;background:#1c1c1e;padding:5px 12px 5px 6px;border-radius:999px;box-shadow:0 4px 14px #0003}
+.hot .dot{width:18px;height:18px;border-radius:50%;background:var(--red);border:3px solid #fff;box-shadow:0 0 0 0 #ec1c2d88;animation:pulse 1.8s infinite;flex:none}
+.hot .lbl{color:#fff;font:700 13px "Helvetica Neue",Helvetica,Arial,sans-serif;white-space:nowrap}
 @keyframes pulse{0%{box-shadow:0 0 0 0 #ec1c2d88}70%{box-shadow:0 0 0 14px #ec1c2d00}100%{box-shadow:0 0 0 0 #ec1c2d00}}
 .info{padding:16px max(20px,env(safe-area-inset-left,0px)) calc(env(safe-area-inset-bottom,0px) + 22px);display:grid;gap:10px;max-width:640px}
 .info p{margin:0;color:#4a4741;font-size:15px;line-height:1.45}
@@ -41,7 +41,7 @@ model-viewer{flex:1;width:100%;min-height:360px;--poster-color:transparent;backg
   <div class="brand">Steelcase</div>
 </header>
 
-<model-viewer id="mv" src="recepcion.glb" ios-src="recepcion.usdz#callToAction=Descubre%20tu%20propuesta&amp;checkoutTitle=Santamarina%20%2B%20Steta&amp;checkoutSubtitle=Tu%20propuesta%20Steelcase" alt="Recepción: dos sillones, mesa lateral, planta y tapete redondo"
+<model-viewer id="mv" src="recepcion.glb?v=2" ios-src="recepcion.usdz?v=2#callToAction=Descubre%20tu%20propuesta&amp;checkoutTitle=Santamarina%20%2B%20Steta&amp;checkoutSubtitle=Tu%20propuesta%20Steelcase" alt="Recepción: dos sillones, mesa lateral, planta y tapete redondo"
   ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor" ar-scale="auto"
   camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="1500" rotation-per-second="12deg"
   camera-orbit="0deg 68deg 6.2m" min-camera-orbit="auto 20deg auto" max-camera-orbit="auto 88deg 9m"
