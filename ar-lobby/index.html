@@ -58,7 +58,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--cream);font-family:"H
 <section id="start">
   <div class="eyebrow">Realidad aumentada</div>
   <h1>Mira la recepción completa</h1>
-  <p>El sillón impreso es solo el principio. Apunta tu cámara a la tarjeta y el resto del espacio aparece a su alrededor.</p>
+  <p>El sillón impreso es solo el principio. Apunta tu cámara a la tarjeta y el resto de la recepción aparece a su alrededor: el otro sillón, la mesa, la planta y el tapete.</p>
   <ol>
     <li>Coloca el modelo sobre el círculo de la tarjeta, con el frente hacia ti.</li>
     <li>Toca “Abrir cámara” y permite el acceso.</li>
@@ -72,7 +72,7 @@ html,body{margin:0;height:100%;background:#000;color:var(--cream);font-family:"H
 <div id="loading"><div id="loadtxt">Preparando la experiencia…</div></div>
 
 <div id="hint" class="hidden"><div class="card"></div><div class="pill">Apunta a la tarjeta</div></div>
-<div id="bar"><button id="replay">Repetir animación</button><button id="toggle">Ocultar espacio</button></div>
+<div id="bar"><button id="replay">Repetir animación</button><button id="toggle">Ocultar recepción</button></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -101,71 +101,55 @@ function makeLobby(){
   const occ = new THREE.MeshBasicMaterial({colorWrite:false});
   const ghost = new THREE.MeshStandardMaterial({color:0xf3efe4, roughness:.8});
 
-  const parts = {floor:new THREE.Group(), walls:new THREE.Group(), desk:new THREE.Group(), table:new THREE.Group(), chairB:new THREE.Group(), plant:new THREE.Group(), chairA:new THREE.Group()};
+  const parts = {rug:new THREE.Group(), plant:new THREE.Group(), table:new THREE.Group(), chairB:new THREE.Group(), chairA:new THREE.Group()};
   for (const k in parts) lobby.add(parts[k]);
+  const FY = BASE_H; // los muebles se paran a la altura de la base impresa
 
-  // --- piso tipo diorama con hueco para la base real ---
-  const X0=-1.25, X1=2.35, Z0=-1.55, Z1=2.35, r=.18;
-  const sh = new THREE.Shape();
-  sh.moveTo(X0+r,-Z1); sh.lineTo(X1-r,-Z1); sh.quadraticCurveTo(X1,-Z1,X1,-Z1+r); sh.lineTo(X1,-Z0-r); sh.quadraticCurveTo(X1,-Z0,X1-r,-Z0);
-  sh.lineTo(X0+r,-Z0); sh.quadraticCurveTo(X0,-Z0,X0,-Z0-r); sh.lineTo(X0,-Z1+r); sh.quadraticCurveTo(X0,-Z1,X0+r,-Z1);
+  // --- tapete redondo (con hueco para la base real) ---
+  const RC = new THREE.Vector2(.5,.62), RR = 1.45;
+  const sh = new THREE.Shape(); sh.absarc(RC.x,-RC.y,RR,0,Math.PI*2,false);
   const hole = new THREE.Path(); hole.absarc(0,0,HOLE_R,0,Math.PI*2,true); sh.holes.push(hole);
-  const fg = new THREE.ExtrudeGeometry(sh,{depth:BASE_H,bevelEnabled:false,curveSegments:48});
-  fg.rotateX(-Math.PI/2);
-  // textura de piso: concreto pulido claro con juntas
-  const fc = document.createElement('canvas'); fc.width=fc.height=512; const g=fc.getContext('2d');
-  g.fillStyle='#d9d3c7'; g.fillRect(0,0,512,512);
-  for(let i=0;i<9000;i++){const v=200+Math.random()*30|0; g.fillStyle=`rgba(${v},${v-6},${v-14},.35)`; g.fillRect(Math.random()*512,Math.random()*512,2,2);}
-  g.strokeStyle='rgba(120,112,100,.35)'; g.lineWidth=2; g.strokeRect(0,0,512,512);
-  const ft = new THREE.CanvasTexture(fc); ft.colorSpace=THREE.SRGBColorSpace; ft.wrapS=ft.wrapT=THREE.RepeatWrapping; ft.repeat.set(1/1.2,1/1.2);
-  const floorMat = new THREE.MeshStandardMaterial({map:ft, roughness:.75});
-  const sideMat = new THREE.MeshStandardMaterial({color:0x2a2826, roughness:.8});
-  const floor = new THREE.Mesh(fg,[floorMat,sideMat]); floor.receiveShadow = true;
-  parts.floor.add(floor);
+  const rg = new THREE.ExtrudeGeometry(sh,{depth:BASE_H,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:2,curveSegments:96});
+  rg.rotateX(-Math.PI/2); rg.translate(0,-.012,0);
+  // UV planas desde arriba para la textura del tapete
+  const pa=rg.attributes.position, ua=rg.attributes.uv;
+  for(let i=0;i<pa.count;i++) ua.setXY(i,(pa.getX(i)-RC.x)/(2*RR)+.5,(pa.getZ(i)-RC.y)/(2*RR)+.5);
+  const rugMat = new THREE.MeshStandardMaterial({map:tex('assets/rug.jpg'), roughness:1});
+  const rugSide = new THREE.MeshStandardMaterial({map:rugMat.map, color:0x9a8f86, roughness:1});
+  const rug = new THREE.Mesh(rg,[rugMat,rugSide]); rug.receiveShadow = true;
+  parts.rug.add(rug);
   // base real: oclusor (solo profundidad)
   const baseOcc = new THREE.Mesh(new THREE.CylinderGeometry(BASE_M/2,BASE_M/2,BASE_H,48), occ);
   baseOcc.position.y = BASE_H/2; baseOcc.renderOrder=-1; lobby.add(baseOcc);
-  const ringMat = new THREE.MeshStandardMaterial({color:0x151413, roughness:.6});
-  const ring = new THREE.Mesh(new THREE.RingGeometry(BASE_M/2, HOLE_R, 64).rotateX(-Math.PI/2), ringMat);
-  ring.position.y = BASE_H-0.002; parts.floor.add(ring);
 
-  const FY = BASE_H; // nivel del piso terminado
-  // --- muros bajos (corte de maqueta) ---
-  const WH = 1.45, WT = .09;
-  const wallMat = new THREE.MeshStandardMaterial({color:0xefebe3, roughness:.9});
-  const wb = new THREE.Mesh(new THREE.BoxGeometry(X1-X0, WH, WT), wallMat); wb.position.set((X0+X1)/2, FY+WH/2, Z0+WT/2);
-  const wl = new THREE.Mesh(new THREE.BoxGeometry(WT, WH, Z1-Z0-1.1), wallMat); wl.position.set(X0+WT/2, FY+WH/2, Z0+(Z1-Z0-1.1)/2);
-  for (const w of [wb,wl]){ w.castShadow=w.receiveShadow=true; parts.walls.add(w); }
-  // panel de duela de roble con letrero
-  const slats = new THREE.Group();
-  for (let x=-.25; x<2.0; x+=.075){ const s=new THREE.Mesh(new THREE.BoxGeometry(.05,WH-.12,.035), M.oak); s.position.set(x, FY+(WH-.12)/2+.06, Z0+WT+.018); s.castShadow=true; slats.add(s); }
-  parts.walls.add(slats);
-  const lc = document.createElement('canvas'); lc.width=2048; lc.height=256; const l=lc.getContext('2d');
-  l.fillStyle='#1c1b1a'; l.font='700 128px "Helvetica Neue",Helvetica,Arial,sans-serif'; l.textAlign='center'; l.textBaseline='middle';
-  l.fillText('SANTAMARINA + STETA',1024,128);
-  const lt = new THREE.CanvasTexture(lc); lt.colorSpace=THREE.SRGBColorSpace;
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.7,.2125), new THREE.MeshStandardMaterial({map:lt, transparent:true, roughness:.5}));
-  sign.position.set(.87, FY+1.05, Z0+WT+.04); parts.walls.add(sign);
-
-  // --- mostrador de recepción ---
-  const deskMat = new THREE.MeshStandardMaterial({color:0xf4f1ea, roughness:.55});
-  const body = new THREE.Mesh(new THREE.BoxGeometry(1.7,.98,.55), deskMat); body.position.set(1.45,FY+.49,-.72);
-  const top = new THREE.Mesh(new THREE.BoxGeometry(1.78,.04,.66), M.oakLight); top.position.set(1.45,FY+1.0,-.75);
-  const kick = new THREE.Mesh(new THREE.BoxGeometry(1.62,.06,.5), M.black); kick.position.set(1.45,FY+.03,-.74);
-  const band = new THREE.Mesh(new THREE.BoxGeometry(1.7,.05,.005), new THREE.MeshStandardMaterial({color:0xec1c2d,roughness:.5})); band.position.set(1.45,FY+.84,-.444);
-  for (const m of [body,top,kick,band]){ m.castShadow=m.receiveShadow=true; parts.desk.add(m); }
-  const mon = new THREE.Mesh(new THREE.BoxGeometry(.5,.32,.02), M.black); mon.position.set(1.7,FY+1.22,-.86); mon.rotation.y=.25; mon.castShadow=true; parts.desk.add(mon);
-  const monS = new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.18), M.black); monS.position.set(1.7,FY+1.1,-.88); parts.desk.add(monS);
-
-  // --- planta ---
-  const pot = new THREE.Mesh(new THREE.CylinderGeometry(.2,.16,.42,32), new THREE.MeshStandardMaterial({color:0x2a2826,roughness:.7}));
-  pot.position.set(-.85,FY+.21,-1.15); pot.castShadow=true; parts.plant.add(pot);
-  const leafMat = new THREE.MeshStandardMaterial({color:0x3f6b3a, roughness:.7, side:THREE.DoubleSide});
-  const leafGeo = new THREE.SphereGeometry(1,10,6); leafGeo.scale(.07,.02,.26); leafGeo.translate(0,0,.26);
-  const foliage = new THREE.Group(); foliage.position.set(-.85,FY+.42,-1.15); parts.plant.add(foliage);
-  for (let i=0;i<26;i++){ const lf=new THREE.Mesh(leafGeo,leafMat); const a=i*2.4, h=.05+Math.random()*.75;
-    const piv=new THREE.Group(); piv.position.y=h; piv.rotation.y=a; lf.rotation.x=-(.25+Math.random()*.9)+(h>.6?-.3:0); lf.castShadow=true; piv.add(lf); piv.userData.ph=Math.random()*6; foliage.add(piv); }
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(.012,.018,.8), new THREE.MeshStandardMaterial({color:0x5b4632})); stem.position.y=.4; foliage.add(stem);
+  // --- maceta de concreto acanalada + planta de hojas anchas ---
+  const PP = new THREE.Vector3(1.0, FY, .32);
+  const pc = document.createElement('canvas'); pc.width=512; pc.height=512; const g=pc.getContext('2d');
+  g.fillStyle='#d6d1c8'; g.fillRect(0,0,512,512);
+  for(let i=0;i<14000;i++){const v=180+Math.random()*60|0; g.fillStyle=`rgba(${v},${v-3},${v-8},.35)`; g.fillRect(Math.random()*512,Math.random()*512,2+Math.random()*3,1+Math.random()*2);}
+  for(let i=0;i<60;i++){ g.fillStyle='rgba(120,112,100,.35)'; g.fillRect(i*512/60,512*.78,2.5,512*.22); g.fillStyle='rgba(255,255,255,.35)'; g.fillRect(i*512/60+3,512*.78,2,512*.22); }
+  const pt = new THREE.CanvasTexture(pc); pt.colorSpace=THREE.SRGBColorSpace;
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.62,48,1,false), [new THREE.MeshStandardMaterial({map:pt,roughness:.9}), new THREE.MeshStandardMaterial({color:0x5b4a3a,roughness:1}), new THREE.MeshStandardMaterial({color:0xcfc9bf,roughness:.9})]);
+  pot.position.set(PP.x, FY+.31, PP.z); pot.castShadow=pot.receiveShadow=true; parts.plant.add(pot);
+  const foliage = new THREE.Group(); foliage.position.set(PP.x, FY+.6, PP.z); parts.plant.add(foliage);
+  const leafMat = new THREE.MeshStandardMaterial({color:0x4f7a2a, roughness:.45, side:THREE.DoubleSide});
+  const stemMat = new THREE.MeshStandardMaterial({color:0x5f7a34, roughness:.6});
+  function leafGeo(len,wid,droop){
+    const gg=new THREE.PlaneGeometry(1,1,4,12); const p=gg.attributes.position;
+    for(let i=0;i<p.count;i++){ const t=p.getY(i)+.5, sx=p.getX(i)*2;
+      const w=wid*Math.pow(Math.sin(Math.PI*Math.min(1,t*1.02)),.75);
+      const z=len*t, y=Math.sin(t*1.2)*len*.25 - droop*t*t*len + Math.abs(sx)*w*.25; // curva y canal central
+      p.setXYZ(i, sx*w/2, y, z); }
+    gg.computeVertexNormals(); return gg; }
+  const R = (a,b)=>a+Math.random()*(b-a);
+  for (let i=0;i<15;i++){
+    const piv = new THREE.Group(); const a=i*2.39996+R(-.2,.2); piv.rotation.y=a;
+    const sl = R(.35,.85), tilt = R(.12,.55);            // tallo
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(.007,.011,sl,6), stemMat); stem.position.y=sl/2; stem.castShadow=true;
+    const arm = new THREE.Group(); arm.rotation.x = tilt; arm.add(stem); piv.add(arm);
+    const lf = new THREE.Mesh(leafGeo(R(.38,.55),R(.11,.16),R(.25,.6)), leafMat); lf.position.y=sl; lf.rotation.x = -Math.PI/2 + R(.5,.9); lf.castShadow=true; arm.add(lf);
+    piv.userData.ph=Math.random()*6; foliage.add(piv);
+  }
 
   // --- muebles del OBJ ---
   const ready = Promise.all([fetch('assets/lobby.json').then(r=>r.json()), fetch('assets/lobby.bin').then(r=>r.arrayBuffer())]).then(([meta,buf])=>{
@@ -188,9 +172,9 @@ function makeLobby(){
 
   // --- luces (dentro del grupo para que sigan a la tarjeta) ---
   const hemi = new THREE.HemisphereLight(0xfffaf0, 0x8a7f70, 1.6); lobby.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2.2,5,3.2); sun.target.position.set(.5,0,.4);
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2.2,5,3.2); sun.target.position.set(.5,0,.6);
   sun.castShadow = true; sun.shadow.mapSize.set(1024,1024); sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.004;
-  const sc = sun.shadow.camera; sc.left=-2.2; sc.right=2.2; sc.top=2.2; sc.bottom=-2.2; sc.near=.01; sc.far=12;
+  const sc = sun.shadow.camera; sc.left=-2; sc.right=2; sc.top=2; sc.bottom=-2; sc.near=.01; sc.far=12;
   lobby.add(sun, sun.target);
 
   return {lobby, parts, foliage, ready, sun};
@@ -201,21 +185,21 @@ const ease = t=>1-Math.pow(1-t,3);
 const back = t=>{const c=1.70158; return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2);};
 function animator(L){
   const P=L.parts; let t0=null;
-  const seq=[ ['floor',0,.7,'grow'], ['walls',.45,.7,'rise'], ['desk',.8,.6,'drop'], ['plant',.95,.6,'pop'], ['table',1.05,.6,'drop'], ['chairB',1.2,.65,'drop'] ];
+  const seq=[ ['rug',0,.7,'grow'], ['plant',.45,.7,'pop'], ['table',.65,.6,'drop'], ['chairB',.85,.65,'drop'] ];
   const apply=(time)=>{
     for (const [k,st,du,mode] of seq){
       const g=P[k]; let u=Math.min(1,Math.max(0,(time-st)/du));
       g.visible = u>0;
-      if(mode==='grow'){ const s=ease(u); g.scale.set(s,1,s); }
+      if(mode==='grow'){ const s=Math.max(.001,ease(u)); g.scale.set(s,1,s); }
       if(mode==='rise'){ g.scale.y=Math.max(.001,ease(u)); }
       if(mode==='drop'){ g.userData.y0??=g.position.y; g.position.y = g.userData.y0 + (1-ease(u))*1.2; g.scale.setScalar(.6+.4*back(u)); }
       if(mode==='pop'){ g.scale.setScalar(Math.max(.001,back(u))); }
     }
   };
-  return {start(now){t0=now; apply(0);}, tick(now){ if(t0===null) return; apply((now-t0)/1000); }, done(now){return t0!==null && (now-t0)>2.2;}};
+  return {start(now){t0=now; apply(0);}, tick(now){ if(t0===null) return; apply((now-t0)/1000); }, done(now){return t0!==null && (now-t0)>1.8;}};
 }
 
-function sway(L, now){ const s=now/1000; L.foliage.children.forEach(p=>{ if(p.userData.ph!==undefined){ p.rotation.z=Math.sin(s*1.3+p.userData.ph)*.04; p.rotation.x=Math.cos(s*1.1+p.userData.ph)*.03; }}); }
+function sway(L, now){ const s=now/1000; L.foliage.children.forEach(p=>{ if(p.userData.ph!==undefined){ p.rotation.z=Math.sin(s*1.2+p.userData.ph)*.035; p.rotation.x=Math.cos(s*.9+p.userData.ph)*.025; }}); }
 
 // contenido montado en el sistema de la tarjeta (XY = papel, Z = hacia arriba)
 function mount(parent, L){
@@ -226,7 +210,7 @@ const $=id=>document.getElementById(id);
 const L = makeLobby(); const A = animator(L);
 
 $('replay').onclick=()=>A.start(performance.now());
-$('toggle').onclick=()=>{ const on=!L.parts.floor.visible || L.lobby.visible===false; L.lobby.visible=!L.lobby.visible; $('toggle').textContent=L.lobby.visible?'Ocultar espacio':'Mostrar espacio'; };
+$('toggle').onclick=()=>{ L.lobby.visible=!L.lobby.visible; $('toggle').textContent=L.lobby.visible?'Ocultar recepción':'Mostrar recepción'; };
 
 if (PREVIEW){
   // ---- vista previa sin cámara (para revisar) ----
