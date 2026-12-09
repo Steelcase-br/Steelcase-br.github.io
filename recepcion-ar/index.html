@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Recepción AR · Santamarina + Steta</title>
+<meta name="theme-color" content="#f1ece2">
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<style>
+:root{--ink:#1c1c1e;--cream:#f1ece2;--red:#ec1c2d;--muted:#77726a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--cream);color:var(--ink);font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+body{display:flex;flex-direction:column;min-height:100svh}
+header{display:flex;justify-content:space-between;align-items:flex-start;padding:calc(env(safe-area-inset-top,0px) + 20px) max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px))}
+.eyebrow{font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted)}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:clamp(34px,8vw,56px);line-height:1.02;margin:6px 0 0}
+.brand{font-weight:700;font-size:16px;margin-top:2px}
+model-viewer{flex:1;width:100%;min-height:360px;--poster-color:transparent;background:radial-gradient(ellipse at 50% 60%,#fffdf8 0%,var(--cream) 70%)}
+.arbtn{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);transform:translateX(-50%);appearance:none;border:0;background:var(--red);color:#fff;font:700 16px "Helvetica Neue",Helvetica,Arial,sans-serif;padding:17px 28px;border-radius:999px;box-shadow:0 10px 26px #ec1c2d55;display:flex;align-items:center;gap:10px;white-space:nowrap;cursor:pointer}
+.arbtn svg{width:20px;height:20px}
+#tip{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:#1c1c1ecc;color:#fff;font-size:14px;padding:10px 16px;border-radius:999px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+#tip.on{opacity:1}
+.info{padding:16px max(20px,env(safe-area-inset-left,0px)) calc(env(safe-area-inset-bottom,0px) + 22px);display:grid;gap:10px;max-width:640px}
+.info p{margin:0;color:#4a4741;font-size:15px;line-height:1.45}
+.steps{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.steps b{color:var(--ink);font-weight:700}
+#desk{display:none;align-items:center;gap:18px;padding:14px 18px;background:#fff;border-radius:14px;box-shadow:0 1px 0 #0000000d}
+#desk img{width:112px;height:112px;image-rendering:pixelated}
+#desk p{font-size:14px}
+.noar #desk{display:flex}
+.noar .arbtn{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="eyebrow">Santamarina + Steta</div><h1>Recepción</h1></div>
+  <div class="brand">Steelcase</div>
+</header>
+
+<model-viewer id="mv" src="recepcion.glb" alt="Recepción: dos sillones, mesa lateral, planta y tapete redondo"
+  ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor" ar-scale="auto"
+  camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="1500" rotation-per-second="12deg"
+  camera-orbit="0deg 68deg 5.2m" min-camera-orbit="auto 20deg auto" max-camera-orbit="auto 88deg 9m"
+  shadow-intensity="1" shadow-softness=".8" exposure="1.05" environment-image="neutral" interaction-prompt="none">
+  <button slot="ar-button" class="arbtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>
+    Ver en tu espacio
+  </button>
+  <div id="tip">Mueve el celular despacio sobre el piso o una mesa</div>
+</model-viewer>
+
+<section class="info">
+  <p>Coloca la recepción a tamaño real donde quieras: apunta la cámara a una superficie plana, toca para colocarla y camina alrededor. Con dos dedos puedes girarla o cambiar su tamaño.</p>
+  <div class="steps"><span><b>1</b> Toca “Ver en tu espacio”</span><span><b>2</b> Apunta al piso o a una mesa</span><span><b>3</b> Muévete alrededor</span></div>
+  <div id="desk"><img src="qr.png" alt="Código QR para abrir en el celular"><p>Para verla en realidad aumentada, abre este enlace en tu celular escaneando el código.</p></div>
+</section>
+
+<script>
+const mv=document.getElementById('mv'), tip=document.getElementById('tip');
+mv.addEventListener('load',()=>{ if(!mv.canActivateAR) document.body.classList.add('noar'); });
+mv.addEventListener('ar-status',e=>{ tip.classList.toggle('on', e.detail.status==='session-started'); if(e.detail.status==='object-placed') tip.classList.remove('on'); });
+</script>
+</body>
+</html>
